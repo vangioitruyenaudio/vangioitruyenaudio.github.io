@@ -1,0 +1,242 @@
+<!DOCTYPE html>
+<html lang="vi" data-theme="dark">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <title>Quản Trị - AudioTruyện Admin</title>
+    <link rel="stylesheet" href="styles.css?v=5" />
+    <link rel="stylesheet" href="admin.css?v=5" />
+  </head>
+  <body>
+    <div class="admin-shell">
+      <header class="admin-header">
+        <div class="brand-btn">
+          <div class="brand-logo">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4">
+              <path d="M12 20h9" />
+              <path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z" />
+            </svg>
+          </div>
+          <div class="brand-name">Admin<span>Truyện</span></div>
+        </div>
+        <div class="admin-header-actions">
+          <a href="index.html" class="btn-outline">← Trang nghe</a>
+          <button id="logoutBtn" class="btn-outline" style="display: none;">Đăng xuất</button>
+        </div>
+      </header>
+
+      <main class="admin-main">
+        <!-- Cảnh báo nếu chưa cấu hình Firebase -->
+        <div id="firebaseWarning" class="alert-banner" style="display: none;">
+          <strong>Chưa cấu hình Firebase:</strong> Hãy làm theo hướng dẫn trong file
+          <code>HUONG_DAN_FIREBASE.md</code> và dán <code>FIREBASE_CONFIG</code> vào <code>config.js</code> để bật đăng nhập Admin &amp; lưu dữ liệu lên Firestore.
+        </div>
+
+        <!-- Màn hình đăng nhập -->
+        <section id="loginSection" class="admin-card login-box">
+          <h1>Đăng nhập Quản trị</h1>
+          <p class="login-sub">Chỉ tài khoản Admin được cấp quyền mới có thể quản lý truyện và tập.</p>
+          <form id="loginForm">
+            <div class="form-group">
+              <label class="form-label" for="adminEmail">Email Admin</label>
+              <input type="email" id="adminEmail" class="form-control" placeholder="admin@gmail.com" required />
+            </div>
+            <div class="form-group">
+              <label class="form-label" for="adminPassword">Mật khẩu</label>
+              <input type="password" id="adminPassword" class="form-control" placeholder="••••••••" required />
+            </div>
+            <button type="submit" id="loginSubmitBtn" class="btn-primary" style="width: 100%; margin-top: 6px;">
+              Đăng nhập
+            </button>
+          </form>
+        </section>
+
+        <!-- Bảng điều khiển Admin -->
+        <section id="dashboardSection" style="display: none;">
+          <div class="admin-stats-grid">
+            <div class="admin-stat-card">
+              <div class="admin-stat-num" id="statTotalStories">0</div>
+              <div class="admin-stat-label">Tổng số bộ truyện</div>
+            </div>
+            <div class="admin-stat-card">
+              <div class="admin-stat-num" id="statTotalViews">0</div>
+              <div class="admin-stat-label">Tổng lượt nghe</div>
+            </div>
+          </div>
+
+          <!-- Nhập nhanh từ Playlist YouTube -->
+          <div class="admin-card">
+            <h2 style="font-size: 16px; margin-bottom: 8px;">Thêm truyện từ Playlist YouTube</h2>
+            <p class="login-sub" style="margin-bottom: 10px;">
+              Dán link playlist YouTube, hệ thống tự lấy tên, ảnh bìa và toàn bộ tập (&gt; 50 tập) để bạn chỉnh sửa trước khi lưu.
+            </p>
+            <form id="adminImportForm" style="display: flex; gap: 8px;">
+              <input
+                type="text"
+                id="adminPlaylistUrl"
+                class="form-control"
+                placeholder="https://www.youtube.com/playlist?list=..."
+                required
+              />
+              <button type="submit" id="adminImportBtn" class="btn-primary" style="white-space: nowrap;">
+                + Lấy Playlist
+              </button>
+            </form>
+          </div>
+
+          <!-- Thêm truyện mới bằng file MP3 -->
+          <div class="admin-card">
+            <h2 style="font-size: 16px; margin-bottom: 8px;">Thêm truyện mới bằng file MP3</h2>
+            <p class="login-sub" style="margin-bottom: 12px;">
+              Chọn file <code>.mp3</code> từ máy hoặc dán link MP3, nhập tên truyện, ảnh bìa, dịch giả, thể loại và trạng thái Đang ra / Full.
+            </p>
+            <button type="button" id="openNewMp3Btn" class="btn-primary" style="width: 100%;">
+              🎵 + Thêm truyện MP3 mới
+            </button>
+          </div>
+
+          <!-- Danh sách truyện -->
+          <div class="section-heading">
+            <h2>Danh sách bộ truyện</h2>
+            <button id="refreshListBtn" class="btn-outline" type="button">🔄 Tải lại</button>
+          </div>
+          <div id="adminStoryList"></div>
+
+          <!-- Quản lý Hội viên VIP -->
+          <div class="admin-card" style="margin-top: 20px;">
+            <div class="section-heading" style="margin-bottom: 10px;">
+              <h2>👑 Quản lý Hội viên VIP</h2>
+              <button id="refreshUsersBtn" class="btn-outline" type="button">🔄 Tải lại</button>
+            </div>
+            <p class="login-sub" style="margin-bottom: 10px;">
+              Thành viên đã đăng ký sẽ hiện ở đây. Bấm <strong>Cấp VIP</strong> để mở khóa toàn bộ truyện VIP cho người ủng hộ.
+            </p>
+            <input
+              type="text"
+              id="vipUserSearch"
+              class="form-control"
+              placeholder="Tìm theo email hoặc mã nạp (VD: NAP...)"
+              style="margin-bottom: 10px;"
+            />
+            <div id="adminUsersList"></div>
+          </div>
+        </section>
+
+        <!-- Trình sửa truyện & Quản lý tập -->
+        <section id="editorSection" class="admin-card" style="display: none;">
+          <div class="section-heading">
+            <h2 id="editorTitle">Chỉnh sửa bộ truyện</h2>
+            <button id="closeEditorBtn" class="btn-outline" type="button">✕ Đóng</button>
+          </div>
+
+          <form id="storyEditorForm">
+            <div class="form-group">
+              <label class="form-label" for="editTitle">Tên bộ truyện</label>
+              <input type="text" id="editTitle" class="form-control" required />
+            </div>
+
+            <div class="form-group" style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px;">
+              <div>
+                <label class="form-label" for="editTranslator">Dịch giả</label>
+                <input type="text" id="editTranslator" class="form-control" placeholder="VD: Thiên Vũ" />
+              </div>
+              <div>
+                <label class="form-label" for="editAuthor">Tác giả</label>
+                <input type="text" id="editAuthor" class="form-control" placeholder="VD: Vong Ngữ" />
+              </div>
+            </div>
+
+            <div class="form-group" style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px;">
+              <div>
+                <label class="form-label" for="editStatus">Trạng thái truyện</label>
+                <select id="editStatus" class="form-control">
+                  <option value="Đang ra">Đang ra</option>
+                  <option value="Full">Full</option>
+                </select>
+              </div>
+              <div style="position: relative;">
+                <label class="form-label" for="editGroup">Nhóm / Tab hiển thị</label>
+                <input
+                  type="text"
+                  id="editGroup"
+                  class="form-control"
+                  placeholder="Bấm để chọn nhanh hoặc tự nhập..."
+                  autocomplete="off"
+                />
+                <div id="groupDropdown" class="group-dropdown" style="display: none;"></div>
+              </div>
+            </div>
+
+            <div class="form-group">
+              <label class="form-label" for="editCover">Ảnh bìa (dán link hoặc chọn ảnh từ máy)</label>
+              <div class="cover-preview-row">
+                <img id="editCoverPreview" class="cover-preview-img" src="" alt="Preview" />
+                <div style="flex: 1; display: flex; flex-direction: column; gap: 6px;">
+                  <input type="text" id="editCover" class="form-control" placeholder="https://..." />
+                  <input type="file" id="editCoverFile" accept="image/*" class="form-control" style="padding: 7px;" />
+                </div>
+              </div>
+            </div>
+
+            <div class="form-group">
+              <label class="form-label">Thể loại (chọn nhiều hoặc nhập thêm)</label>
+              <div class="genre-chip-picker" id="editGenreChips">
+                <button type="button" class="chip-pick" data-genre="Tiên Hiệp">Tiên Hiệp</button>
+                <button type="button" class="chip-pick" data-genre="Huyền Huyễn">Huyền Huyễn</button>
+                <button type="button" class="chip-pick" data-genre="Kiếm Hiệp">Kiếm Hiệp</button>
+                <button type="button" class="chip-pick" data-genre="Ngôn Tình">Ngôn Tình</button>
+                <button type="button" class="chip-pick" data-genre="Kinh Dị">Kinh Dị</button>
+                <button type="button" class="chip-pick" data-genre="Đô Thị">Đô Thị</button>
+                <button type="button" class="chip-pick" data-genre="Trinh Thám">Trinh Thám</button>
+              </div>
+              <input
+                type="text"
+                id="editCustomGenres"
+                class="form-control"
+                placeholder="Thể loại khác, cách nhau dấu phẩy..."
+              />
+            </div>
+
+            <div class="form-group">
+              <label class="form-label" for="editDesc">Mô tả truyện</label>
+              <textarea id="editDesc" class="form-control"></textarea>
+            </div>
+
+            <div class="section-heading" style="margin-top: 18px;">
+              <h2>Quản lý tập (<span id="editEpCount">0</span>)</h2>
+              <div style="display: flex; gap: 6px; flex-wrap: wrap;">
+                <button type="button" id="setAllFreeBtn" class="mini-btn">Tất cả Miễn phí</button>
+                <button type="button" id="setAllVipBtn" class="mini-btn" style="color: var(--accent);">Tất cả VIP</button>
+              </div>
+            </div>
+
+            <!-- Thêm tập MP3 mới (dùng cho cả tạo mới & cập nhật phần tiếp theo) -->
+            <div class="admin-ep-row" style="margin-bottom: 12px; border-color: var(--accent);">
+              <label class="form-label" style="margin-bottom: 2px;">+ Thêm tập MP3 mới (chọn nhiều file .mp3 hoặc dán link)</label>
+              <input type="file" id="mp3FilesInput" accept="audio/mpeg,audio/mp3,.mp3" multiple class="form-control" style="padding: 7px;" />
+              <div style="display: flex; gap: 6px;">
+                <input type="text" id="mp3DirectUrlInput" class="form-control" placeholder="Hoặc dán link file MP3 (https://...mp3)" />
+                <button type="button" id="addMp3UrlBtn" class="btn-outline" style="white-space: nowrap;">+ Thêm link</button>
+              </div>
+            </div>
+
+            <div id="editEpisodesList"></div>
+
+            <div style="display: flex; gap: 10px; margin-top: 16px;">
+              <button type="submit" id="saveStoryBtn" class="btn-primary" style="flex: 1;">
+                💾 Lưu lên Firebase
+              </button>
+            </div>
+          </form>
+        </section>
+      </main>
+    </div>
+
+    <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+    <script src="config.js?v=6"></script>
+    <script src="youtube-api.js?v=6"></script>
+    <script src="firebase-service.js?v=6"></script>
+    <script src="admin.js?v=6"></script>
+  </body>
+</html>

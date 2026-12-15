@@ -1,0 +1,14 @@
+{
+  "hosting": {
+    "public": ".",
+    "ignore": [
+      "firebase.json",
+      ".firebaserc",
+      "firestore.rules",
+      "HUONG_DAN_*.md",
+      "config.example.js",
+      "**/.*",
+      "**/node_modules/**"
+    ]
+  }
+}
